@@ -12,7 +12,7 @@ class UserManager {
         this.users = [];
         this.currentUser = null;
         this.CURRENT_USER_ID_KEY = 'creatoChain_currentUserId';
-        this.collection = this.room.collection('creatochain_users_v1');
+        this.collection = this.room.collection('creatochain_userRows_v2');
     }
 
     async loadUsers() {
@@ -65,14 +65,14 @@ class UserManager {
 
     async createUser(name) {
         const newUser = {
-            name: name,
-            balance: 0
+            name,
+            balance: 0,
+            mostRecentTransaction: null,            // column 1: latest tx (json)
+            transactions: [],                       // column 2: all txs for this user (json array)
+            compressedLedger: ''                    // column 3: compressed global ledger string
         };
         const createdUser = await this.collection.create(newUser);
-        
-        if (!this.currentUser) {
-            this.switchUser(createdUser.id);
-        }
+        if (!this.currentUser) this.switchUser(createdUser.id);
         return createdUser;
     }
 
