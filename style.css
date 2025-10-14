@@ -1,16 +1,6 @@
 :root {
-    --bg-color: #f0f2f5;
-    --card-bg-color: #ffffff;
-    --text-color: #333;
-    --primary-color: #007bff;
-    --primary-hover-color: #0056b3;
-    --secondary-color: #6c757d;
-    --accent-color: #28a745;
-    --border-color: #dee2e6;
-    --shadow-color: rgba(0, 0, 0, 0.05);
-    --font-family: 'Inter', sans-serif;
-    --block-bg: #f8f9fa;
-    --block-border: #e9ecef;
+    --bg-color: #ffffff;
+    --font-family: 'Noto Sans', sans-serif;
 }
 
 * {
@@ -29,7 +19,7 @@ body {
 #app-container {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 1rem;
+    padding: 0.75rem;
 }
 
 header {
@@ -46,12 +36,12 @@ header .logo {
 }
 
 header .logo img {
-    width: 50px;
-    height: 50px;
+    width: 40px;
+    height: 40px;
 }
 
 header h1 {
-    font-size: 2.5rem;
+    font-size: 2rem;
     font-weight: 700;
 }
 
@@ -63,7 +53,7 @@ header .tagline {
 main {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1rem;
 }
 
 @media (min-width: 900px) {
@@ -87,7 +77,7 @@ main {
 .card {
     background-color: var(--card-bg-color);
     border-radius: 8px;
-    padding: 1.5rem;
+    padding: 1rem;
     box-shadow: 0 4px 6px var(--shadow-color);
     border: 1px solid var(--border-color);
 }
@@ -113,7 +103,7 @@ hr {
 #user-list {
     list-style: none;
     margin-bottom: 1rem;
-    max-height: 150px;
+    max-height: 120px;
     overflow-y: auto;
     border: 1px solid var(--border-color);
     border-radius: 4px;
@@ -159,7 +149,7 @@ input[type="text"], textarea {
 }
 
 textarea {
-    min-height: 100px;
+    min-height: 90px;
     resize: vertical;
     margin-bottom: 1rem;
 }
@@ -205,7 +195,7 @@ button:disabled {
     background-color: var(--block-bg);
     border: 1px solid var(--block-border);
     border-radius: 8px;
-    padding: 1rem;
+    padding: 0.75rem;
     word-break: break-word;
 }
 
@@ -258,4 +248,12 @@ button:disabled {
 @keyframes spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
+}
+
+@media (max-width: 600px) {
+    #app-container { padding: 0.75rem; }
+    #creation-form .form-actions { flex-direction: column; }
+    #creation-form .form-actions button { width: 100%; }
+    header h1 { font-size: 1.8rem; }
+    header .tagline { font-size: 1rem; }
 }
