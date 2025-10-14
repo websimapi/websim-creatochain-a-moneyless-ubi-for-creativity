@@ -3,21 +3,33 @@ import { UserManager } from 'app/user';
 
 class App {
     constructor() {
-        this.userManager = new UserManager();
-        this.blockchain = new Blockchain();
+        this.room = new WebsimSocket();
+        this.userManager = new UserManager(this.room);
+        this.blockchain = new Blockchain(this.room);
         this.CREATION_REWARD = 100;
         this.creationSound = new Audio('creation-sound.mp3');
+        this.unsubscribeBlockchain = null;
+        this.unsubscribeUsers = null;
 
         this.init();
     }
 
     async init() {
-        await this.blockchain.loadChain();
-        this.userManager.loadUsers();
-
         this.cacheDOM();
         this.bindEvents();
-        this.render();
+        
+        // Load local state first
+        this.userManager.loadLocalUser();
+        this.render(); // Initial render with local data
+
+        // Load and subscribe to remote data
+        await this.blockchain.loadChain();
+        await this.userManager.loadUsers();
+
+        this.unsubscribeBlockchain = this.blockchain.subscribe(() => this.render());
+        this.unsubscribeUsers = this.userManager.subscribe(() => this.render());
+
+        this.render(); // Re-render with fresh data
     }
 
     cacheDOM() {
@@ -45,6 +57,11 @@ class App {
         this.newUserForm.addEventListener('submit', (e) => this.handleNewUser(e));
         this.creationForm.addEventListener('submit', (e) => this.handleNewCreation(e));
         this.userList.addEventListener('click', (e) => this.handleUserSelection(e));
+        
+        window.addEventListener('beforeunload', () => {
+            if (this.unsubscribeBlockchain) this.unsubscribeBlockchain();
+            if (this.unsubscribeUsers) this.unsubscribeUsers();
+        });
     }
 
     render() {
@@ -74,7 +91,7 @@ class App {
             li.dataset.userId = user.id;
             li.innerHTML = `
                 <span>${user.name}</span>
-                <span>${user.balance.toLocaleString()} CC</span>
+                <span>${user.balance ? user.balance.toLocaleString() : 0} CC</span>
             `;
             if (currentUser && user.id === currentUser.id) {
                 li.classList.add('active');
@@ -85,6 +102,8 @@ class App {
 
     renderBlockchain() {
         this.blockchainContainer.innerHTML = '';
+        if (!this.blockchain.chain) return;
+        
         this.blockchain.chain.slice().reverse().forEach(block => {
             const blockEl = document.createElement('div');
             blockEl.classList.add('block');
@@ -107,6 +126,7 @@ class App {
     }
 
     renderStats() {
+        if (!this.blockchain.chain || !this.userManager.getUsers()) return;
         this.totalBlocksEl.textContent = this.blockchain.chain.length;
         this.totalUsersEl.textContent = this.userManager.getUsers().length;
     }
@@ -119,9 +139,9 @@ class App {
         e.preventDefault();
         const name = this.newUserNameInput.value.trim();
         if (name) {
-            this.userManager.createUser(name);
+            await this.userManager.createUser(name);
             this.newUserNameInput.value = '';
-            this.render();
+            // No need to call render, subscription will do it.
         }
     }
 
@@ -144,12 +164,12 @@ class App {
             const newBlock = await this.blockchain.createBlock(content, currentUser.id);
             await this.blockchain.addBlock(newBlock);
 
-            this.userManager.distributeCredits(this.CREATION_REWARD);
+            await this.userManager.distributeCredits(this.CREATION_REWARD);
             this.creationSound.play();
 
             this.creationContent.value = '';
             this.toggleMining(false);
-            this.render();
+            // No need to call render, subscription will handle it
         }
     }
 

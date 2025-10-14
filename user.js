@@ -7,49 +7,80 @@ class User {
 }
 
 class UserManager {
-    constructor() {
+    constructor(room) {
+        this.room = room;
         this.users = [];
         this.currentUser = null;
-        this.USERS_STORAGE_KEY = 'creatoChain_users';
         this.CURRENT_USER_ID_KEY = 'creatoChain_currentUserId';
+        this.collection = this.room.collection('creatochain_users_v1');
     }
 
-    loadUsers() {
-        const storedUsers = localStorage.getItem(this.USERS_STORAGE_KEY);
-        if (storedUsers) {
-            this.users = JSON.parse(storedUsers);
-        }
+    async loadUsers() {
+        return new Promise(resolve => {
+            this.collection.subscribe(users => {
+                this.users = users || [];
+                // Re-select current user from the new list if they still exist
+                if (this.currentUser) {
+                    this.currentUser = this.getUserById(this.currentUser.id) || null;
+                    if (!this.currentUser) {
+                        this.clearLocalUser();
+                    }
+                }
+                resolve();
+            });
+        });
+    }
+    
+    subscribe(callback) {
+        return this.collection.subscribe(users => {
+            this.users = users || [];
+            if (this.currentUser) {
+                this.currentUser = this.getUserById(this.currentUser.id);
+            }
+            callback(this.users);
+        });
+    }
+
+    loadLocalUser() {
         const currentUserId = localStorage.getItem(this.CURRENT_USER_ID_KEY);
         if (currentUserId) {
-            this.currentUser = this.getUserById(currentUserId);
+            // Initially, we might not have the full user object, just the ID.
+            // The full object will be hydrated when loadUsers is called.
+            this.currentUser = { id: currentUserId };
         }
     }
 
-    saveUsers() {
-        localStorage.setItem(this.USERS_STORAGE_KEY, JSON.stringify(this.users));
+    saveLocalUser() {
         if (this.currentUser) {
             localStorage.setItem(this.CURRENT_USER_ID_KEY, this.currentUser.id);
         } else {
             localStorage.removeItem(this.CURRENT_USER_ID_KEY);
         }
     }
+    
+    clearLocalUser() {
+        this.currentUser = null;
+        localStorage.removeItem(this.CURRENT_USER_ID_KEY);
+    }
 
-    createUser(name) {
-        const id = `user_${new Date().getTime()}_${Math.random()}`;
-        const newUser = new User(id, name);
-        this.users.push(newUser);
+    async createUser(name) {
+        const newUser = {
+            name: name,
+            balance: 0
+        };
+        const createdUser = await this.collection.create(newUser);
+        
         if (!this.currentUser) {
-            this.switchUser(id);
+            this.switchUser(createdUser.id);
         }
-        this.saveUsers();
-        return newUser;
+        return createdUser;
     }
 
     switchUser(userId) {
         const user = this.getUserById(userId);
         if (user) {
             this.currentUser = user;
-            this.saveUsers();
+            this.saveLocalUser();
         }
     }
     
@@ -65,16 +96,18 @@ class UserManager {
         return this.currentUser;
     }
 
-    distributeCredits(totalAmount) {
+    async distributeCredits(totalAmount) {
         if (this.users.length === 0) return;
 
         const amountPerUser = totalAmount / this.users.length;
-        this.users.forEach(user => {
-            user.balance += amountPerUser;
+        
+        const updatePromises = this.users.map(user => {
+            const newBalance = (user.balance || 0) + amountPerUser;
+            return this.collection.update(user.id, { balance: newBalance });
         });
-        this.saveUsers();
+
+        await Promise.all(updatePromises);
     }
 }
 
 export { UserManager };
-

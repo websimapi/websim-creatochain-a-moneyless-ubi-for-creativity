@@ -19,32 +19,49 @@ class Block {
 }
 
 class Blockchain {
-    constructor() {
+    constructor(room) {
+        this.room = room;
         this.chain = [];
-        this.STORAGE_KEY = 'creatoChain_blockchain';
+        this.isLoaded = false;
+        this.collection = this.room.collection('creatochain_blocks_v1');
     }
 
     async loadChain() {
-        const storedChain = localStorage.getItem(this.STORAGE_KEY);
-        if (storedChain) {
-            this.chain = JSON.parse(storedChain);
-        } else {
-            await this.createGenesisBlock();
-            this.saveChain();
-        }
+        return new Promise(resolve => {
+            this.collection.subscribe(async (blocks) => {
+                if (blocks && blocks.length > 0) {
+                    // Sort by index ascending to build the chain correctly
+                    this.chain = blocks.sort((a, b) => a.index - b.index);
+                } else if (!this.isLoaded && blocks.length === 0) {
+                     // Only create genesis if it's the first load and chain is empty
+                    await this.createGenesisBlock();
+                }
+                
+                if (!this.isLoaded) {
+                    this.isLoaded = true;
+                    resolve();
+                }
+            });
+        });
     }
 
-    saveChain() {
-        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.chain));
+    subscribe(callback) {
+        return this.collection.subscribe((blocks) => {
+             // always provide sorted chain
+            const sortedChain = blocks.sort((a, b) => a.index - b.index);
+            this.chain = sortedChain;
+            callback(this.chain);
+        });
     }
 
     async createGenesisBlock() {
         const genesisBlock = new Block(0, Date.now(), "Genesis Block: The Universal Canvas is born.", "0");
         genesisBlock.hash = await genesisBlock.calculateHash();
-        this.chain.push(genesisBlock);
+        await this.collection.create({ ...genesisBlock });
     }
 
     getLatestBlock() {
+        if (this.chain.length === 0) return null;
         return this.chain[this.chain.length - 1];
     }
 
@@ -63,7 +80,7 @@ class Blockchain {
 
     async addBlock(newBlock) {
         const latestBlock = this.getLatestBlock();
-        if (newBlock.previousHash !== latestBlock.hash) {
+        if (latestBlock && newBlock.previousHash !== latestBlock.hash) {
             console.error('New block has invalid previousHash');
             return;
         }
@@ -74,11 +91,11 @@ class Blockchain {
             return;
         }
 
-        this.chain.push(newBlock);
-        this.saveChain();
+        await this.collection.create({ ...newBlock });
     }
 
     async isChainValid() {
+        if (this.chain.length < 2) return true;
         for (let i = 1; i < this.chain.length; i++) {
             const currentBlock = this.chain[i];
             const previousBlock = this.chain[i - 1];
