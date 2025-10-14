@@ -37,7 +37,6 @@ class App {
         this.currentUserInfo = document.getElementById('current-user-info');
         this.userList = document.getElementById('user-list');
         this.newUserForm = document.getElementById('new-user-form');
-        this.newUserNameInput = document.getElementById('new-user-name');
 
         // Creation Panel
         this.creationForm = document.getElementById('creation-form');
@@ -72,27 +71,25 @@ class App {
     }
 
     renderUserPanel() {
-        // Render current user info
         const currentUser = this.userManager.getCurrentUser();
         if (currentUser) {
-            const name = currentUser.name || '(loading...)';
+            const name = currentUser.username || '(loading...)';
             const balance = Number(currentUser.balance || 0).toLocaleString();
             this.currentUserInfo.innerHTML = `
                 <p><strong>User:</strong> ${name}</p>
                 <p><strong>Credits (CC):</strong> ${balance}</p>
             `;
         } else {
-            this.currentUserInfo.innerHTML = `<p>No user selected. Create or select one below.</p>`;
+            this.currentUserInfo.innerHTML = `<p>No user selected. Initialize your wallet below.</p>`;
         }
 
-        // Render user list
         this.userList.innerHTML = '';
         const users = this.userManager.getUsers();
         users.forEach(user => {
             const li = document.createElement('li');
             li.dataset.userId = user.id;
             li.innerHTML = `
-                <span>${user.name}</span>
+                <span>${user.username}</span>
                 <span>${user.balance ? user.balance.toLocaleString() : 0} CC</span>
             `;
             if (currentUser && user.id === currentUser.id) {
@@ -111,7 +108,7 @@ class App {
             blockEl.classList.add('block');
             
             const creator = this.userManager.getUserById(block.creatorId);
-            const creatorName = creator ? creator.name : 'Genesis';
+            const creatorName = creator ? creator.username : 'Genesis';
             const timestamp = new Date(block.timestamp).toLocaleString();
 
             blockEl.innerHTML = `
@@ -139,12 +136,7 @@ class App {
 
     async handleNewUser(e) {
         e.preventDefault();
-        const name = this.newUserNameInput.value.trim();
-        if (name) {
-            await this.userManager.createUser(name);
-            this.newUserNameInput.value = '';
-            // No need to call render, subscription will do it.
-        }
+        await this.userManager.createUser(); // ensure my row exists using authenticated username
     }
 
     handleUserSelection(e) {

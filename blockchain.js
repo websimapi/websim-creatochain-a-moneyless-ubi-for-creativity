@@ -67,12 +67,14 @@ class Blockchain {
     }
 
     async addBlock(newBlock) {
-        // append to creator's single row, set mostRecentTransaction, recompute and sync compressed ledger to all rows
         const creatorRow = this.userRows.getList().find(r => r.id === newBlock.creatorId);
         if (!creatorRow) { console.error('Creator row not found'); return; }
 
+        // permissions safeguard: only allow updates to own row
+        const me = await window.websim.getCurrentUser();
+        if (creatorRow.username !== me.username) { console.error('Cannot update another user row'); return; }
+
         const userTxs = Array.isArray(creatorRow.transactions) ? creatorRow.transactions.slice() : [];
-        // basic previousHash check
         const latestHash = this.chain.length ? this.chain[this.chain.length - 1].hash : "0";
         if (newBlock.previousHash !== latestHash) { console.error('Invalid previousHash'); return; }
 

@@ -13,6 +13,17 @@ class UserManager {
         this.currentUser = null;
         this.CURRENT_USER_ID_KEY = 'creatoChain_currentUserId';
         this.collection = this.room.collection('creatochain_userRows_v2');
+        this.identity = null; // { id, username }
+        this.initIdentity();
+    }
+
+    async initIdentity() {
+        try {
+            const me = await window.websim.getCurrentUser();
+            this.identity = { id: me.id, username: me.username };
+        } catch (e) {
+            console.warn('Could not load identity', e);
+        }
     }
 
     async loadUsers() {
@@ -34,8 +45,13 @@ class UserManager {
     subscribe(callback) {
         return this.collection.subscribe(users => {
             this.users = users || [];
-            if (this.currentUser) {
-                this.currentUser = this.getUserById(this.currentUser.id);
+            // auto-select my row when available
+            if (this.identity) {
+                const myRow = this.users.find(u => u.username === this.identity.username);
+                if (myRow) {
+                    this.currentUser = myRow;
+                    this.saveLocalUser();
+                }
             }
             callback(this.users);
         });
@@ -63,22 +79,36 @@ class UserManager {
         localStorage.removeItem(this.CURRENT_USER_ID_KEY);
     }
 
-    async createUser(name) {
-        const newUser = {
-            name,
+    async createUser() {
+        if (!this.identity) await this.initIdentity();
+        const myUsername = this.identity?.username;
+        if (!myUsername) return;
+
+        // ensure only one row per authored user (by username)
+        const existing = (this.collection.getList() || []).find(u => u.username === myUsername);
+        if (existing) {
+            this.currentUser = existing;
+            this.saveLocalUser();
+            return existing;
+        }
+
+        const newRow = {
+            // no name column; username is auto-added by records
             balance: 0,
-            mostRecentTransaction: null,            // column 1: latest tx (json)
-            transactions: [],                       // column 2: all txs for this user (json array)
-            compressedLedger: ''                    // column 3: compressed global ledger string
+            mostRecentTransaction: null,
+            transactions: [],
+            compressedLedger: ''
         };
-        const createdUser = await this.collection.create(newUser);
-        if (!this.currentUser) this.switchUser(createdUser.id);
-        return createdUser;
+        const created = await this.collection.create(newRow);
+        this.currentUser = created;
+        this.saveLocalUser();
+        return created;
     }
 
     switchUser(userId) {
+        // restrict to own authored row only
         const user = this.getUserById(userId);
-        if (user) {
+        if (user && this.identity && user.username === this.identity.username) {
             this.currentUser = user;
             this.saveLocalUser();
         }
