@@ -244,6 +244,17 @@ button:disabled {
     font-size: 0.95rem;
 }
 
+.block-content img {
+    max-width: 100%;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+}
+
+.block-content audio {
+    width: 100%;
+    margin-top: 0.5rem;
+}
+
 .block-hash {
     font-family: monospace;
     font-size: 0.75rem;
@@ -266,4 +277,77 @@ button:disabled {
 @keyframes spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
+}
+
+/* AI Tools */
+#ai-tools {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    border-top: 1px solid var(--border-color);
+    padding-top: 1rem;
+}
+
+.ai-tool-btn {
+    flex-grow: 1;
+    background-color: var(--secondary-color);
+}
+.ai-tool-btn.active, .ai-tool-btn:hover {
+    background-color: var(--primary-color);
+}
+
+#ai-tool-panel {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background-color: #f8f9fa;
+}
+
+#ai-tool-panel h3 {
+    margin-bottom: 0.75rem;
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+#ai-tool-panel .form-group {
+    margin-bottom: 0.75rem;
+}
+
+#ai-tool-panel label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+#ai-tool-panel select {
+    width: 100%;
+    padding: 0.6rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background-color: white;
+}
+
+#ai-tool-panel .ai-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+#ai-tool-panel #ai-result-preview {
+    margin-top: 1rem;
+    padding: 1rem;
+    background-color: var(--card-bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+#ai-result-preview img {
+    max-width: 100%;
+    border-radius: 4px;
+}
+
+#ai-result-preview audio {
+    width: 100%;
 }
