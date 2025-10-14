@@ -135,7 +135,7 @@ class App {
         this.createBlockBtn.disabled = !this.userManager.getCurrentUser();
     }
 
-    handleNewUser(e) {
+    async handleNewUser(e) {
         e.preventDefault();
         const name = this.newUserNameInput.value.trim();
         if (name) {
