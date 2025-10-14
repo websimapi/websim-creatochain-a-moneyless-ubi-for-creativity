@@ -8,8 +8,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/lz-string@1.4.4/libs/lz-string.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/websim@0.0.12/dist/websim.min.js"></script>
 </head>
 <body>
     <div id="app-container">
@@ -18,47 +16,59 @@
                 <img src="logo.png" alt="CreatoChain Logo">
                 <h1>CreatoChain</h1>
             </div>
-            <p class="tagline">A shared creative canvas.</p>
+            <p class="tagline">A shared canvas for a new creative economy.</p>
         </header>
 
         <main>
-            <section id="status-panel" class="card">
-                <div id="user-wallet">
-                    <!-- User info or init button will go here -->
-                </div>
-                <div id="network-stats">
-                    <!-- Stats will go here -->
-                </div>
-            </section>
-
-            <section id="creation-panel" class="card">
-                <h2>Add to the Canvas</h2>
-                <p>Add your creation. Earn and distribute <span id="creation-reward-form">100</span> CC to all users.</p>
-                <form id="creation-form">
-                    <textarea id="creation-content" placeholder="Write a poem, share an idea, describe an image..." required></textarea>
-                    <div class="form-actions">
-                        <button type="submit" id="create-block-btn">Create & Broadcast</button>
-                         <div class="spinner" id="mining-spinner" style="display: none;"></div>
+            <div class="column" id="left-column">
+                <section id="user-panel" class="card">
+                    <h2>My Wallet</h2>
+                    <div id="current-user-info">
+                        <p>No user selected. Create or select one below.</p>
                     </div>
-                </form>
+                    <hr>
+                    <h3>Manage Users</h3>
+                    <div id="user-management">
+                        <div class="user-list-container">
+                             <ul id="user-list"></ul>
+                        </div>
+                        <form id="new-user-form">
+                            <input type="text" id="new-user-name" placeholder="Enter new user name" required autocomplete="off">
+                            <button type="submit">Create User</button>
+                        </form>
+                    </div>
+                </section>
+                
+                <section id="network-stats" class="card">
+                    <h2>Network Stats</h2>
+                    <div id="stats-content">
+                        <p><strong>Total Blocks:</strong> <span id="total-blocks">0</span></p>
+                        <p><strong>Total Users:</strong> <span id="total-users">0</span></p>
+                        <p><strong>Credits per Creation:</strong> <span id="creation-reward">100</span></p>
+                    </div>
+                </section>
+            </div>
 
-                <div id="ai-tools">
-                    <button class="ai-tool-btn" data-tool="text">AI Text</button>
-                    <button class="ai-tool-btn" data-tool="image">AI Image</button>
-                    <button class="ai-tool-btn" data-tool="tts">AI Voice</button>
-                </div>
-                <div id="ai-tool-panel" style="display: none;">
-                    <!-- AI tool UI will be injected here -->
-                </div>
+            <div class="column" id="right-column">
+                <section id="creation-panel" class="card">
+                    <h2>Add to the Canvas</h2>
+                    <p>Create something to add a new block to the chain. This will generate and distribute <span id="creation-reward-form">100</span> Creation Credits (CC) to all users.</p>
+                    <form id="creation-form">
+                        <textarea id="creation-content" placeholder="Write a poem, share an idea, describe an image..." required></textarea>
+                        <div class="form-actions">
+                            <button type="submit" id="create-block-btn">Create & Broadcast</button>
+                             <div class="spinner" id="mining-spinner" style="display: none;"></div>
+                        </div>
+                    </form>
+                </section>
 
-            </section>
-
-            <section id="blockchain-explorer">
-                <h2>Universal Canvas</h2>
-                <div id="blockchain-container">
-                    <!-- Blocks will be dynamically inserted here -->
-                </div>
-            </section>
+                <section id="blockchain-explorer">
+                    <h2>Universal Canvas (The Ledger)</h2>
+                    <div id="blockchain-container">
+                        <!-- Blocks will be dynamically inserted here -->
+                    </div>
+                </section>
+            </div>
         </main>
     </div>
 
