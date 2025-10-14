@@ -75,9 +75,11 @@ class App {
         // Render current user info
         const currentUser = this.userManager.getCurrentUser();
         if (currentUser) {
+            const name = currentUser.name || '(loading...)';
+            const balance = Number(currentUser.balance || 0).toLocaleString();
             this.currentUserInfo.innerHTML = `
-                <p><strong>User:</strong> ${currentUser.name}</p>
-                <p><strong>Credits (CC):</strong> ${currentUser.balance.toLocaleString()}</p>
+                <p><strong>User:</strong> ${name}</p>
+                <p><strong>Credits (CC):</strong> ${balance}</p>
             `;
         } else {
             this.currentUserInfo.innerHTML = `<p>No user selected. Create or select one below.</p>`;
