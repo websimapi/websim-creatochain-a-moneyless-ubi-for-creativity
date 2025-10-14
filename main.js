@@ -72,18 +72,26 @@ class App {
 
     renderStatusPanel() {
         const currentUser = this.userManager.getCurrentUser();
-        if (currentUser) {
-            const name = currentUser.username || '(loading...)';
+        if (currentUser && currentUser.username) {
+            const name = currentUser.username;
             const balance = Number(this.userManager.computeBalance(currentUser) || 0).toLocaleString();
             this.userWallet.innerHTML = `
-                <p><strong>Welcome, ${name}</strong></p>
-                <p><strong>Credits (CC):</strong> ${balance}</p>
+                <div class="user-info">
+                    <img src="https://images.websim.com/avatar/${name}" class="avatar" alt="${name}'s avatar" onerror="this.style.display='none'">
+                    <div>
+                        <p><strong>${name}</strong></p>
+                        <p><strong>CC:</strong> ${balance}</p>
+                    </div>
+                </div>
             `;
+        } else if (currentUser) {
+            // User exists but username not loaded yet.
+            this.userWallet.innerHTML = `<div class="user-info">Loading...</div>`;
         } else {
             this.userWallet.innerHTML = `
                 <div>
-                    <p>Your wallet isn't initialized yet.</p>
-                    <button id="init-wallet-btn">Initialize My Wallet</button>
+                    <p>Join the canvas to start creating.</p>
+                    <button id="init-wallet-btn">Initialize Wallet</button>
                 </div>
             `;
         }
@@ -91,8 +99,14 @@ class App {
         const totalBlocks = this.blockchain.chain?.length || 0;
         const totalUsers = this.userManager.getUsers()?.length || 0;
         this.networkStats.innerHTML = `
-            <p><strong>Total Blocks:</strong> ${totalBlocks}</p>
-            <p><strong>Total Users:</strong> ${totalUsers}</p>
+            <div class="stat-item">
+                <span>${totalBlocks}</span>
+                <label>Blocks</label>
+            </div>
+            <div class="stat-item">
+                <span>${totalUsers}</span>
+                <label>Creators</label>
+            </div>
         `;
     }
 
@@ -111,7 +125,7 @@ class App {
             blockEl.innerHTML = `
                 <div class="block-header">
                     <span class="block-index">#${block.index}</span>
-                    <span class="block-creator">By: ${creatorName}</span>
+                    <span class="block-creator">${creatorName}</span>
                     <span>${timestamp}</span>
                 </div>
                 <p class="block-content">${this.escapeHTML(block.data)}</p>
