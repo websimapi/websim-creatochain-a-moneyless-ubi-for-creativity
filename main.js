@@ -33,11 +33,11 @@ class App {
     }
 
     cacheDOM() {
-        // User Panel
-        this.currentUserInfo = document.getElementById('current-user-info');
-        this.userList = document.getElementById('user-list');
-        this.newUserForm = document.getElementById('new-user-form');
-
+        // Status Panel
+        this.userWallet = document.getElementById('user-wallet');
+        this.networkStats = document.getElementById('network-stats');
+        // The form to initialize is dynamically created, so we'll need an event listener on userWallet.
+        
         // Creation Panel
         this.creationForm = document.getElementById('creation-form');
         this.creationContent = document.getElementById('creation-content');
@@ -46,16 +46,17 @@ class App {
 
         // Blockchain Explorer
         this.blockchainContainer = document.getElementById('blockchain-container');
-        
-        // Network Stats
-        this.totalBlocksEl = document.getElementById('total-blocks');
-        this.totalUsersEl = document.getElementById('total-users');
     }
 
     bindEvents() {
-        this.newUserForm.addEventListener('submit', (e) => this.handleNewUser(e));
         this.creationForm.addEventListener('submit', (e) => this.handleNewCreation(e));
-        this.userList.addEventListener('click', (e) => this.handleUserSelection(e));
+        // Use event delegation for the dynamically added init button
+        this.userWallet.addEventListener('click', (e) => {
+            if (e.target && e.target.id === 'init-wallet-btn') {
+                e.preventDefault();
+                this.handleNewUser();
+            }
+        });
         
         window.addEventListener('beforeunload', () => {
             if (this.unsubscribeBlockchain) this.unsubscribeBlockchain();
@@ -64,39 +65,35 @@ class App {
     }
 
     render() {
-        this.renderUserPanel();
+        this.renderStatusPanel();
         this.renderBlockchain();
-        this.renderStats();
         this.updateCreateButtonState();
     }
 
-    renderUserPanel() {
+    renderStatusPanel() {
         const currentUser = this.userManager.getCurrentUser();
         if (currentUser) {
             const name = currentUser.username || '(loading...)';
             const balance = Number(this.userManager.computeBalance(currentUser) || 0).toLocaleString();
-            this.currentUserInfo.innerHTML = `
-                <p><strong>User:</strong> ${name}</p>
+            this.userWallet.innerHTML = `
+                <p><strong>Welcome, ${name}</strong></p>
                 <p><strong>Credits (CC):</strong> ${balance}</p>
             `;
         } else {
-            this.currentUserInfo.innerHTML = `<p>No user selected. Initialize your wallet below.</p>`;
+            this.userWallet.innerHTML = `
+                <div>
+                    <p>Your wallet isn't initialized yet.</p>
+                    <button id="init-wallet-btn">Initialize My Wallet</button>
+                </div>
+            `;
         }
 
-        this.userList.innerHTML = '';
-        const users = this.userManager.getUsers();
-        users.forEach(user => {
-            const li = document.createElement('li');
-            li.dataset.userId = user.id;
-            li.innerHTML = `
-                <span>${user.username}</span>
-                <span>${Number(this.userManager.computeBalance(user) || 0).toLocaleString()} CC</span>
-            `;
-            if (currentUser && user.id === currentUser.id) {
-                li.classList.add('active');
-            }
-            this.userList.appendChild(li);
-        });
+        const totalBlocks = this.blockchain.chain?.length || 0;
+        const totalUsers = this.userManager.getUsers()?.length || 0;
+        this.networkStats.innerHTML = `
+            <p><strong>Total Blocks:</strong> ${totalBlocks}</p>
+            <p><strong>Total Users:</strong> ${totalUsers}</p>
+        `;
     }
 
     renderBlockchain() {
@@ -124,27 +121,17 @@ class App {
         });
     }
 
-    renderStats() {
-        if (!this.blockchain.chain || !this.userManager.getUsers()) return;
-        this.totalBlocksEl.textContent = this.blockchain.chain.length;
-        this.totalUsersEl.textContent = this.userManager.getUsers().length;
-    }
-
     updateCreateButtonState() {
         this.createBlockBtn.disabled = !this.userManager.getCurrentUser();
     }
 
-    async handleNewUser(e) {
-        e.preventDefault();
-        await this.userManager.createUser(); // ensure my row exists using authenticated username
-    }
-
-    handleUserSelection(e) {
-        if (e.target.closest('li')) {
-            const userId = e.target.closest('li').dataset.userId;
-            this.userManager.switchUser(userId);
-            this.render();
+    async handleNewUser() {
+        const initBtn = document.getElementById('init-wallet-btn');
+        if (initBtn) {
+            initBtn.disabled = true;
+            initBtn.textContent = 'Initializing...';
         }
+        await this.userManager.createUser(); // ensure my row exists using authenticated username
     }
 
     async handleNewCreation(e) {
