@@ -74,7 +74,7 @@ class App {
         const currentUser = this.userManager.getCurrentUser();
         if (currentUser) {
             const name = currentUser.username || '(loading...)';
-            const balance = Number(currentUser.balance || 0).toLocaleString();
+            const balance = Number(this.userManager.computeBalance(currentUser) || 0).toLocaleString();
             this.currentUserInfo.innerHTML = `
                 <p><strong>User:</strong> ${name}</p>
                 <p><strong>Credits (CC):</strong> ${balance}</p>
@@ -90,7 +90,7 @@ class App {
             li.dataset.userId = user.id;
             li.innerHTML = `
                 <span>${user.username}</span>
-                <span>${user.balance ? user.balance.toLocaleString() : 0} CC</span>
+                <span>${Number(this.userManager.computeBalance(user) || 0).toLocaleString()} CC</span>
             `;
             if (currentUser && user.id === currentUser.id) {
                 li.classList.add('active');

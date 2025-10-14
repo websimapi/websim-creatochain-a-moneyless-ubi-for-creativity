@@ -30,9 +30,9 @@ class Blockchain {
         return new Promise(resolve => {
             this.userRows.subscribe((rows = []) => {
                 const txs = rows.flatMap(r => Array.isArray(r.transactions) ? r.transactions : []);
-                // sort by index if present, else timestamp
-                txs.sort((a, b) => (a.index ?? a.timestamp) - (b.index ?? b.timestamp));
-                this.chain = txs.map((t, i) => ({ ...t, index: t.index ?? i }));
+                const blocks = txs.filter(t => t.type === 'block');
+                blocks.sort((a, b) => (a.index ?? a.timestamp) - (b.index ?? b.timestamp));
+                this.chain = blocks.map((t, i) => ({ ...t, index: t.index ?? i }));
                 if (!this.isLoaded) { this.isLoaded = true; resolve(); }
             });
         });
@@ -41,8 +41,9 @@ class Blockchain {
     subscribe(callback) {
         return this.userRows.subscribe((rows = []) => {
             const txs = rows.flatMap(r => Array.isArray(r.transactions) ? r.transactions : []);
-            txs.sort((a, b) => (a.index ?? a.timestamp) - (b.index ?? b.timestamp));
-            this.chain = txs.map((t, i) => ({ ...t, index: t.index ?? i }));
+            const blocks = txs.filter(t => t.type === 'block');
+            blocks.sort((a, b) => (a.index ?? a.timestamp) - (b.index ?? b.timestamp));
+            this.chain = blocks.map((t, i) => ({ ...t, index: t.index ?? i }));
             callback(this.chain);
         });
     }
@@ -63,6 +64,7 @@ class Blockchain {
         const previousHash = this.chain.length > 0 ? this.chain[this.chain.length - 1].hash : "0";
         const block = new Block(latestIndex + 1, Date.now(), data, previousHash, creatorId);
         block.hash = await block.calculateHash();
+        block.type = 'block';
         return block;
     }
 
@@ -70,7 +72,6 @@ class Blockchain {
         const creatorRow = this.userRows.getList().find(r => r.id === newBlock.creatorId);
         if (!creatorRow) { console.error('Creator row not found'); return; }
 
-        // permissions safeguard: only allow updates to own row
         const me = await window.websim.getCurrentUser();
         if (creatorRow.username !== me.username) { console.error('Cannot update another user row'); return; }
 
@@ -84,14 +85,12 @@ class Blockchain {
             transactions: userTxs
         });
 
-        // recompute global ledger and compress
         const rows = this.userRows.getList();
         const allTxs = rows.flatMap(r => Array.isArray(r.transactions) ? r.transactions : []);
         allTxs.sort((a, b) => (a.index ?? a.timestamp) - (b.index ?? b.timestamp));
         const ledgerString = JSON.stringify(allTxs);
         const compressed = window.LZString ? window.LZString.compressToUTF16(ledgerString) : ledgerString;
 
-        // sync compressedLedger to all user rows
         await Promise.all(rows.map(r => this.userRows.update(r.id, { compressedLedger: compressed })));
     }
 

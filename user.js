@@ -84,7 +84,6 @@ class UserManager {
         const myUsername = this.identity?.username;
         if (!myUsername) return;
 
-        // ensure only one row per authored user (by username)
         const existing = (this.collection.getList() || []).find(u => u.username === myUsername);
         if (existing) {
             this.currentUser = existing;
@@ -93,8 +92,6 @@ class UserManager {
         }
 
         const newRow = {
-            // no name column; username is auto-added by records
-            balance: 0,
             mostRecentTransaction: null,
             transactions: [],
             compressedLedger: ''
@@ -128,15 +125,29 @@ class UserManager {
 
     async distributeCredits(totalAmount) {
         if (this.users.length === 0) return;
-
         const amountPerUser = totalAmount / this.users.length;
-        
+        const timestamp = Date.now();
+
         const updatePromises = this.users.map(user => {
-            const newBalance = (user.balance || 0) + amountPerUser;
-            return this.collection.update(user.id, { balance: newBalance });
+            const txs = Array.isArray(user.transactions) ? user.transactions.slice() : [];
+            txs.push({
+                type: 'credit',
+                timestamp,
+                amount: amountPerUser,
+                data: `Credit distribution: +${amountPerUser} CC`,
+            });
+            return this.collection.update(user.id, {
+                mostRecentTransaction: txs[txs.length - 1],
+                transactions: txs
+            });
         });
 
         await Promise.all(updatePromises);
+    }
+
+    computeBalance(user) {
+        const txs = Array.isArray(user.transactions) ? user.transactions : [];
+        return txs.reduce((sum, t) => sum + (t.type === 'credit' ? (t.amount || 0) : 0), 0);
     }
 }
 
